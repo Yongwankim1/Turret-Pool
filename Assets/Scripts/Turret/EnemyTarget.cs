@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -45,6 +46,21 @@ namespace TurretDemo
 
         public Vector3 AimWorldPosition => aimPoint != null ? aimPoint.position : transform.position;
 
+        [SerializeField]
+        private float spawn_Effect_Time = 0.25f;
+        [SerializeField]
+        private float spawn_Start_Scale = 0.2f;
+        [SerializeField]
+        private float spawn_Rise_Height = 0.5f;
+
+        private Coroutine spawn_Coroutine;
+        private Vector3 origin_Scale;
+        private Color origin_Color;
+        bool is_Spawning;
+        private void Awake()
+        {
+            origin_Scale = transform.localScale;
+        }
         private void OnEnable()
         {
             currentHealth = maxHealth;
@@ -62,6 +78,40 @@ namespace TurretDemo
         public void Initialize(EnemySpawner spawner)
         {
             this.spawner = spawner;
+            spawn_Coroutine = StartCoroutine(Spawn_Effect_Coroutine());
+        }
+        private IEnumerator Spawn_Effect_Coroutine()
+        {
+            is_Spawning = true;
+
+            Vector3 start_Pos = transform.position - Vector3.up * spawn_Rise_Height;
+            Vector3 end_Pos = transform.position;
+
+            Vector3 start_Scale = origin_Scale * spawn_Start_Scale;
+            Vector3 end_Scale = origin_Scale;
+
+            transform.position = start_Pos;
+            transform.localScale = start_Scale;
+
+            float time = 0f;
+
+            while (time < spawn_Effect_Time)
+            {
+                time += Time.deltaTime;
+
+                float t = time / spawn_Effect_Time;
+
+                transform.position = Vector3.Lerp(start_Pos, end_Pos, t);
+                transform.localScale = Vector3.Lerp(start_Scale, end_Scale, t);
+
+                yield return null;
+            }
+
+            transform.position = end_Pos;
+            transform.localScale = end_Scale;
+
+            is_Spawning = false;
+            spawn_Coroutine = null;
         }
         /// <summary>
         /// 피격 데미지를 적용하고 체력이 0 이하가 되면 Enemy를 제거합니다.

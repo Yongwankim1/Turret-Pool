@@ -1,4 +1,6 @@
+using System.Collections;
 using UnityEngine;
+using static UnityEngine.GraphicsBuffer;
 
 namespace TurretDemo
 {
@@ -20,6 +22,11 @@ namespace TurretDemo
 
         [SerializeField]
         private GameObject projectilePrefab;
+
+        [SerializeField]
+        [Tooltip("반동이 적용될 오브젝트입니다. 비워두면 반동이 적용되지 않습니다.")]
+        private GameObject recoilTarget;
+
 
         [SerializeField]
         [Tooltip("생성된 발사체의 부모(선택). 비워두면 월드 루트에 생성됩니다.")]
@@ -102,6 +109,8 @@ namespace TurretDemo
 
         public bool IsWithinEngagementRange => runtimeIsWithinEngagementRange;
 
+
+        private bool canAttack = true;
         /// <summary>
         /// 현재 프레임에서 추적할 타겟 Transform을 반환합니다. (파생 클래스에서 결정)
         /// </summary>
@@ -120,6 +129,36 @@ namespace TurretDemo
         /// </summary>
         protected virtual void OnProjectileFired(GameObject projectileInstance)
         {
+            if(recoilTarget == null) return;
+            StartCoroutine(CannonRecoilRoutine());
+        }
+        IEnumerator CannonRecoilRoutine()
+        {
+            canAttack = false;
+            Vector3 finalPos = recoilTarget.transform.localPosition;
+            Vector3 recoilPos = finalPos + Vector3.back * 0.2f;
+            float elapsed = 0f;
+            while(elapsed < fireIntervalSeconds / 2)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / fireIntervalSeconds;
+                recoilTarget.transform.localPosition = Vector3.Lerp(recoilTarget.transform.localPosition, recoilPos, t);
+
+                yield return null;
+            }
+            recoilTarget.transform.localPosition = recoilPos;
+
+            elapsed = 0f;
+            while (elapsed < fireIntervalSeconds / 2)
+            {
+                elapsed += Time.deltaTime;
+                float t = elapsed / fireIntervalSeconds;
+                recoilTarget.transform.localPosition = Vector3.Lerp(recoilPos, finalPos, t);
+
+                yield return null;
+            }
+            recoilTarget.transform.localPosition = finalPos;
+            canAttack = true;
         }
 
         private void Update()
@@ -242,7 +281,7 @@ namespace TurretDemo
             {
                 return;
             }
-
+            if (!canAttack) return;
             GameObject spawned = ProjectileSpawner.Spawn(
                 projectilePrefab,
                 muzzlePoint.position,

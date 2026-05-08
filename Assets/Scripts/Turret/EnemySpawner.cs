@@ -126,6 +126,7 @@ namespace TurretDemo
 
             return true;
         }
+
         public void ReturnToPool(GameObject gameObject)
         {
             pool.Release(gameObject);
